@@ -1,0 +1,6 @@
+{
+  "name": "AK Media Tech",
+  "description": "AK Media Tech — TECHVERSE 001: Immersive native Android companion for AI solutions, digital media, technology labs, learning academy, student innovation projects, enquiries, portfolio, and admin management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

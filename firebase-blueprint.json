@@ -1,0 +1,163 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer profile (PII-isolated to owner or admin).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string", "description": "Customer display name." },
+        "email": { "type": "string", "description": "Customer email address." },
+        "phone": { "type": "string", "description": "Optional customer phone number." },
+        "city": { "type": "string", "description": "Optional city/location." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "EnquiryRecord": {
+      "title": "EnquiryRecord",
+      "description": "Customer service, course, lab, project, or quotation enquiry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "customerName": { "type": "string", "description": "Customer name." },
+        "customerEmail": { "type": "string", "description": "Customer email." },
+        "contactPhone": { "type": "string", "description": "Customer callback/WhatsApp phone number." },
+        "enquiryType": { "type": "string", "enum": ["SERVICE", "COURSE", "LAB", "PROJECT", "QUOTE", "GENERAL"], "description": "Category of enquiry." },
+        "itemTitle": { "type": "string", "description": "Selected service, course, lab, or project title." },
+        "preferredMode": { "type": "string", "enum": ["ONLINE", "OFFLINE", "REMOTE", "FLEXIBLE"], "description": "Preferred delivery mode." },
+        "message": { "type": "string", "description": "Detailed enquiry or quote requirements." },
+        "budgetNote": { "type": "string", "description": "Optional customer budget note." },
+        "status": { "type": "string", "enum": ["NEW", "IN_REVIEW", "QUOTED", "IN_PROGRESS", "CLOSED"], "description": "Workflow status." },
+        "adminNote": { "type": "string", "description": "Admin response or quote reference note." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "customerName", "customerEmail", "enquiryType", "itemTitle", "preferredMode", "message", "status", "createdAt", "updatedAt"]
+    },
+    "SavedBookmark": {
+      "title": "SavedBookmark",
+      "description": "User-saved service, course, lab, project, or portfolio item.",
+      "type": "object",
+      "properties": {
+        "itemKey": { "type": "string", "description": "Stable identifier of the bookmarked item." },
+        "category": { "type": "string", "enum": ["SERVICE", "LAB", "COURSE", "PROJECT", "PORTFOLIO"], "description": "Bookmark category." },
+        "title": { "type": "string", "description": "Title of the saved item." },
+        "subtitle": { "type": "string", "description": "Short subtitle." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["itemKey", "category", "title", "createdAt"]
+    },
+    "CatalogCourse": {
+      "title": "CatalogCourse",
+      "description": "Admin-configurable course details (fee, duration, schedule) without fabricated defaults.",
+      "type": "object",
+      "properties": {
+        "courseKey": { "type": "string", "description": "Course key (e.g. ai_video_making, spoken_english)." },
+        "title": { "type": "string", "description": "Course title." },
+        "summary": { "type": "string", "description": "Course description." },
+        "modes": { "type": "string", "description": "Available learning modes (e.g. Online & Offline)." },
+        "feeNote": { "type": "string", "description": "Configurable fee text set by admin." },
+        "durationNote": { "type": "string", "description": "Configurable duration text set by admin." },
+        "updatedBy": { "type": "string", "description": "Admin UID." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["courseKey", "title", "summary", "modes", "feeNote", "durationNote", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "CatalogProject": {
+      "title": "CatalogProject",
+      "description": "Admin-managed student innovation projects and portfolio showcase entries.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Project title." },
+        "category": { "type": "string", "enum": ["AI_ROBOTICS", "SCIENCE_EXPERIMENT", "VIDEO_EDITING", "YOUTUBE", "WEB_DESIGN", "APP_DEV", "AR_VR", "GAME_DEV", "AI_SOLUTION"], "description": "Project category." },
+        "description": { "type": "string", "description": "Project overview." },
+        "difficulty": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED", "CUSTOM"], "description": "Difficulty or scope." },
+        "showcaseSection": { "type": "string", "enum": ["STUDENT_PROJECT", "PORTFOLIO", "CREATIVE_STUDIO"], "description": "Where the entry appears." },
+        "demoFlag": { "type": "boolean", "description": "True when the item is a sample/concept demonstration." },
+        "featuredFlag": { "type": "boolean", "description": "True if highlighted." },
+        "updatedBy": { "type": "string", "description": "Admin UID." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["title", "category", "description", "difficulty", "showcaseSection", "demoFlag", "featuredFlag", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Per-user notification pushed by admin on enquiry updates or announcements.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Recipient Firebase Auth UID." },
+        "title": { "type": "string", "description": "Notification title." },
+        "body": { "type": "string", "description": "Notification body text." },
+        "readFlag": { "type": "boolean", "description": "Whether the user has read the notification." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "title", "body", "readFlag", "createdAt"]
+    },
+    "AppSetting": {
+      "title": "AppSetting",
+      "description": "Admin-configurable business announcement and operational settings.",
+      "type": "object",
+      "properties": {
+        "announcement": { "type": "string", "description": "Public announcement banner text." },
+        "businessHours": { "type": "string", "description": "Configurable operating hours text." },
+        "whatsappNote": { "type": "string", "description": "Configurable WhatsApp response note." },
+        "updatedBy": { "type": "string", "description": "Admin UID." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["announcement", "businessHours", "whatsappNote", "updatedBy", "updatedAt"]
+    },
+    "AiChatMessage": {
+      "title": "AiChatMessage",
+      "description": "User-scoped persisted Gemini AI assistant conversation message.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["USER", "MODEL"], "description": "Message speaker role." },
+        "text": { "type": "string", "description": "Message text content." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["role", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "PII-isolated customer profile documents."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Read-only admin membership registry managed outside client SDK."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/EnquiryRecord" },
+      "description": "Service, course, lab, project, and quotation enquiries."
+    },
+    "/saved_items/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/SavedBookmark" },
+      "description": "Per-user saved services, courses, labs, and projects."
+    },
+    "/catalog_courses/{courseId}": {
+      "schema": { "$ref": "#/entities/CatalogCourse" },
+      "description": "Admin-configurable course fee and duration entries."
+    },
+    "/catalog_projects/{projectId}": {
+      "schema": { "$ref": "#/entities/CatalogProject" },
+      "description": "Admin-managed student projects and portfolio entries."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Per-user status notifications sent by admins."
+    },
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSetting" },
+      "description": "Admin-configurable company display settings."
+    },
+    "/ai_conversations/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/AiChatMessage" },
+      "description": "Per-user Gemini AI assistant chat history."
+    }
+  }
+}

@@ -1,0 +1,296 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          request.auth.token.email == 'smaajid49@gmail.com' &&
+          request.auth.token.email_verified == true
+        )
+      );
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidEnquiry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 160 &&
+             (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 30)) &&
+             data.enquiryType in ['SERVICE', 'COURSE', 'LAB', 'PROJECT', 'QUOTE', 'GENERAL'] &&
+             data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 140 &&
+             data.preferredMode in ['ONLINE', 'OFFLINE', 'REMOTE', 'FLEXIBLE'] &&
+             data.message is string && data.message.size() >= 5 && data.message.size() <= 1500 &&
+             (!('budgetNote' in data) || (data.budgetNote is string && data.budgetNote.size() <= 120)) &&
+             data.status in ['NEW', 'IN_REVIEW', 'QUOTED', 'IN_PROGRESS', 'CLOSED'] &&
+             (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 1000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBookmark(data) {
+      return data.itemKey is string && data.itemKey.size() >= 1 && data.itemKey.size() <= 120 &&
+             data.category in ['SERVICE', 'LAB', 'COURSE', 'PROJECT', 'PORTFOLIO'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 240)) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidCourse(data) {
+      return data.courseKey is string && data.courseKey.size() >= 1 && data.courseKey.size() <= 80 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+             data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 1200 &&
+             data.modes is string && data.modes.size() >= 2 && data.modes.size() <= 80 &&
+             data.feeNote is string && data.feeNote.size() >= 1 && data.feeNote.size() <= 120 &&
+             data.durationNote is string && data.durationNote.size() >= 1 && data.durationNote.size() <= 120 &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCatalogProject(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+             data.category in ['AI_ROBOTICS', 'SCIENCE_EXPERIMENT', 'VIDEO_EDITING', 'YOUTUBE', 'WEB_DESIGN', 'APP_DEV', 'AR_VR', 'GAME_DEV', 'AI_SOLUTION'] &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 1500 &&
+             data.difficulty in ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'CUSTOM'] &&
+             data.showcaseSection in ['STUDENT_PROJECT', 'PORTFOLIO', 'CREATIVE_STUDIO'] &&
+             data.demoFlag is bool &&
+             data.featuredFlag is bool &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotification(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 600 &&
+             data.readFlag is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAppSetting(data) {
+      return data.announcement is string && data.announcement.size() <= 400 &&
+             data.businessHours is string && data.businessHours.size() <= 160 &&
+             data.whatsappNote is string && data.whatsappNote.size() <= 200 &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAiMessage(data) {
+      return data.role in ['USER', 'MODEL'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- 1. USERS (PII-isolated) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phone', 'city', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidUserProfile(incoming()) &&
+                       isOwner(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'phone', 'city', 'updatedAt']);
+
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // --- 2. ADMINS (Server/Console-managed only; NO client writes) ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    // --- 3. ENQUIRIES & QUOTATIONS ---
+    match /enquiries/{enquiryId} {
+      allow get: if isValidId(enquiryId) && (
+        (isSignedIn() && existing().userId == request.auth.uid) || isAdmin()
+      );
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(enquiryId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'NEW' &&
+                       incoming().keys().hasAll(['userId', 'customerName', 'customerEmail', 'enquiryType', 'itemTitle', 'preferredMode', 'message', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'customerName', 'customerEmail', 'contactPhone', 'enquiryType', 'itemTitle', 'preferredMode', 'message', 'budgetNote', 'status', 'adminNote', 'createdAt', 'updatedAt']) &&
+                       !('adminNote' in incoming()) &&
+                       isValidEnquiry(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(enquiryId) &&
+                       isValidEnquiry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt'])) ||
+                         (existing().userId == request.auth.uid &&
+                          existing().status != 'CLOSED' &&
+                          incoming().status == existing().status &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['contactPhone', 'preferredMode', 'message', 'budgetNote', 'updatedAt']))
+                       );
+
+      allow delete: if isValidId(enquiryId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().userId == request.auth.uid && existing().status == 'NEW')
+      );
+    }
+
+    // --- 4. SAVED BOOKMARKS (User-scoped subcollection) ---
+    match /saved_items/{userId}/bookmarks/{bookmarkId} {
+      allow get: if isOwner(userId) && isValidId(bookmarkId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(bookmarkId) &&
+                       incoming().keys().hasAll(['itemKey', 'category', 'title', 'createdAt']) &&
+                       incoming().keys().hasOnly(['itemKey', 'category', 'title', 'subtitle', 'createdAt']) &&
+                       isValidBookmark(incoming());
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(bookmarkId);
+    }
+
+    // --- 5. CATALOG COURSES (Public-to-signed-in read, Admin-only write) ---
+    match /catalog_courses/{courseId} {
+      allow get: if isSignedIn() && isValidId(courseId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() &&
+                       isValidId(courseId) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['courseKey', 'title', 'summary', 'modes', 'feeNote', 'durationNote', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['courseKey', 'title', 'summary', 'modes', 'feeNote', 'durationNote', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       isValidCourse(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(courseId) &&
+                       isValidCourse(incoming()) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['courseKey', 'title', 'summary', 'modes', 'feeNote', 'durationNote', 'updatedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(courseId);
+    }
+
+    // --- 6. CATALOG PROJECTS & PORTFOLIO (Admin-only write) ---
+    match /catalog_projects/{projectId} {
+      allow get: if isSignedIn() && isValidId(projectId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() &&
+                       isValidId(projectId) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['title', 'category', 'description', 'difficulty', 'showcaseSection', 'demoFlag', 'featuredFlag', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'category', 'description', 'difficulty', 'showcaseSection', 'demoFlag', 'featuredFlag', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       isValidCatalogProject(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(projectId) &&
+                       isValidCatalogProject(incoming()) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'description', 'difficulty', 'showcaseSection', 'demoFlag', 'featuredFlag', 'updatedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    // --- 7. NOTIFICATIONS ---
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (
+        (isSignedIn() && existing().userId == request.auth.uid) || isAdmin()
+      );
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isAdmin() &&
+                       isValidId(notificationId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'body', 'readFlag', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'body', 'readFlag', 'createdAt']) &&
+                       isValidNotification(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(notificationId) &&
+                       isValidNotification(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (existing().userId == request.auth.uid &&
+                          incoming().readFlag == true &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['readFlag'])) ||
+                         isAdmin()
+                       );
+      allow delete: if isValidId(notificationId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+    }
+
+    // --- 8. APP SETTINGS (Admin-only write) ---
+    match /app_settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() &&
+                       isValidId(settingId) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['announcement', 'businessHours', 'whatsappNote', 'updatedBy', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['announcement', 'businessHours', 'whatsappNote', 'updatedBy', 'updatedAt']) &&
+                       isValidAppSetting(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(settingId) &&
+                       isValidAppSetting(incoming()) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['announcement', 'businessHours', 'whatsappNote', 'updatedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // --- 9. AI ASSISTANT CONVERSATION HISTORY (User-scoped subcollection) ---
+    match /ai_conversations/{userId}/messages/{messageId} {
+      allow get: if isOwner(userId) && isValidId(messageId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(messageId) &&
+                       incoming().keys().hasAll(['role', 'text', 'createdAt']) &&
+                       incoming().keys().hasOnly(['role', 'text', 'createdAt']) &&
+                       isValidAiMessage(incoming());
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(messageId);
+    }
+  }
+}
